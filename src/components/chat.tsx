@@ -6,17 +6,24 @@ import { useState } from "react";
 import { MessageList } from "./message-list";
 
 export function Chat() {
-  const { messages, status, sendMessage } = useChat();
+  const { messages, status, sendMessage, stop } = useChat();
   const [input, setInput] = useState("");
 
-  const handleSubmit = (e: { preventDefault(): void }) => {
+  const isStreaming = status === "streaming" || status === "submitted";
+
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!input.trim()) return;
+
+    // 1) Guard: do nothing if already streaming
+    if (isStreaming) return;
+
+    // 2) Optionally stop any previous stream before sending a new one
+    stop?.();
+
     sendMessage({ text: input });
     setInput("");
   };
-
-  const isStreaming = status === "streaming" || status === "submitted";
 
   return (
     <div className="flex flex-col h-full">
@@ -70,14 +77,16 @@ export function Chat() {
             placeholder="e.g. Photosynthesis for 5th graders..."
             className="flex-1 rounded-lg border border-slate-300 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary placeholder:text-slate-400"
             data-testid="chat-input"
+            disabled={isStreaming}      // optional: disable while loading
           />
           <button
             type="submit"
-            className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-white hover:bg-primary-hover transition-colors cursor-pointer"
+            className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-white hover:bg-primary-hover transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
             data-testid="send-button"
+            disabled={isStreaming}      // guard against rapid clicks
           >
             <Send className="w-4 h-4" />
-            Send
+            {isStreaming ? "Sending..." : "Send"}
           </button>
         </form>
       </div>

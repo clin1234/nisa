@@ -1,7 +1,7 @@
 "use client";
 
 import type { UIMessage } from "ai";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { MessageBubble } from "./message-bubble";
 
 interface MessageListProps {
@@ -12,10 +12,32 @@ interface MessageListProps {
 export function MessageList({ messages, isStreaming }: MessageListProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const [isAtBottom, setIsAtBottom] = useState(true);
 
+  // Track whether user is near the bottom
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages]);
+    const el = scrollRef.current;
+    if (!el) return;
+
+    const handleScroll = () => {
+      const threshold = 40; // px from bottom considered "at bottom"
+      const distanceFromBottom =
+        el.scrollHeight - el.scrollTop - el.clientHeight;
+      setIsAtBottom(distanceFromBottom < threshold);
+    };
+
+    el.addEventListener("scroll", handleScroll);
+    return () => el.removeEventListener("scroll", handleScroll);
+  }, []);
+
+  // Only auto-scroll when user is at bottom (or on first load)
+  useEffect(() => {
+    if (!messagesEndRef.current) return;
+
+    if (isAtBottom) {
+      messagesEndRef.current.scrollIntoView({ behavior: "smooth" });
+    }
+  }, [messages, isAtBottom]);
 
   return (
     <div
@@ -34,7 +56,7 @@ export function MessageList({ messages, isStreaming }: MessageListProps) {
             }
           />
         ))}
-        <div ref={messagesEndRef} className="" />
+        <div ref={messagesEndRef} />
       </div>
     </div>
   );

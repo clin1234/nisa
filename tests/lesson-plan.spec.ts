@@ -38,8 +38,17 @@ test.describe("Lesson Plan Generation", () => {
     await page.getByTestId("send-button").click();
 
     const assistantMessage = page.getByTestId("message-assistant").last();
-    await assistantMessage.waitFor({ state: "attached" });
-    const text = await assistantMessage.innerText();
-    expect(text).toContain("Lesson Plan");
+    //await assistantMessage.waitFor({ state: "attached" });
+    //const text = await assistantMessage.innerText();
+    //expect(text).toContain("Lesson Plan");
+    /* BUG:
+      The test fails because it reads the assistant message too early: the element exists (attached),
+      but its text content is still empty (streaming not finished), so innerText() returns empty or
+      incomplete text, and toContain("Lesson Plan") fails. This is common when messages
+      stream token‑by‑token and the DOM node is created before any actual content.
+    */
+    await expect(assistantMessage).toContainText("Lesson Plan", {
+      timeout: 30_000,
+    });
   });
 });
